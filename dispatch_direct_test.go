@@ -16,12 +16,12 @@ import (
 
 // newDirectPair builds a connected client/server pair over net.Pipe with
 // NDJSON framing, the server running h in direct-return mode.
-func newDirectPair(t *testing.T, h Handler) (client, server Conn) {
+func newDirectPair(t *testing.T, h Handler, opts ...Option) (client, server Conn) {
 	t.Helper()
 	ctx := t.Context()
 	ca, cb := net.Pipe()
 	client = NewConn(NewNDJSONStream(ca))
-	server = NewConn(NewNDJSONStream(cb))
+	server = NewConn(NewNDJSONStream(cb), opts...)
 	client.Go(ctx, MethodNotFoundHandler)
 	server.Go(ctx, h)
 	t.Cleanup(func() {

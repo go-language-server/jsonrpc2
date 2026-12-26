@@ -67,7 +67,18 @@ func getIncomingRequest() *incomingRequest {
 // putIncomingRequest resets every field of ir (mirroring putWaiter's
 // discipline) and returns it to the pool. Once Put returns, ir belongs to the
 // pool and must not be touched.
+//
+// A request whose Done channel exists is neither reset nor pooled, because a
+// context derived from it reads it from a goroutine that can run after the
+// handler returns.
 func putIncomingRequest(ir *incomingRequest) {
+	ir.mu.Lock()
+	observed := ir.realCtx != nil
+	ir.mu.Unlock()
+	if observed {
+		poisonRequest(&ir.request)
+		return
+	}
 	resetIncomingRequest(ir)
 	irPool.Put(ir)
 }
